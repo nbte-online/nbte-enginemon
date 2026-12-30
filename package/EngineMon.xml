@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- EngineMon: "Engine Monitor" in the Apps list (My Vehicle > Apps, nbtapp.ini apps_list). Ids shared with
+     src/enginemon_app.cpp. The owner picks the start screen (the list's last row, /var/opt/enginemon/start.conf):
+     the list alone (state 17025) or, the default, the dashboard (hmiState 17070): the HMI keeps its title bar, the program
+     enginemon-view covers the rest while the state has the focus (nbte_appview). Its list 17075 stays under that
+     window and takes the knob: a turn picks the page (row 0 Drive, 1 Engine), a press opens the details screen. -->
+<pluginApps>
+  <pluginApp applicationType="Custom" applicationWeight="216" entryButtonFocusID="32746"
+             insertStateID="3" text="Engine Monitor">
+    <entryButton id="17001" action="17010" />
+    <actions>
+      <hmiAction id="17010" target="17070" />
+      <raAction id="17011" />
+      <raAction id="17012" />   <!-- the dashboard's list: press -->
+      <raAction id="17013" />   <!-- the dashboard's list: the focused row (selectAction) -->
+      <raAction id="17014" />   <!-- the value lists: the focused row (selectAction), for the Start screen row -->
+      <raAction id="17015" />   <!-- the log screen: press -->
+      <raAction id="17016" />   <!-- the log screen: the focused row (selectAction) -->
+    </actions>
+    <models>
+      <raListModel id="17031" />
+      <raDataModel id="17032" />
+      <raListModel id="17033" />
+      <raListModel id="17034" />   <!-- the log screen: what, and its state or value -->
+      <raDataModel id="17035" />
+    </models>
+    <events>
+      <!-- the Apps list (nbte_open_screen) and review tools (/dev/shmem/enginemon/open) show the screen -->
+      <focusEvent id="17060" target="17070" />
+      <focusEvent id="17061" target="17020" />   <!-- the dashboard's press: the details -->
+      <focusEvent id="17062" target="17025" />   <!-- the start screen set to List: the list alone -->
+      <focusEvent id="17063" target="17080" />   <!-- "Record a log" of the value lists -->
+    </events>
+    <hmiStates>
+      <hmiState id="17070" text="Engine Monitor">
+        <components>
+          <list id="17075" model="17033" action="17012" selectAction="17013" />
+        </components>
+      </hmiState>
+      <!-- a map screen: the list on the left, the 540x540 map panel on the right (layer 0x600) is drawn by
+           enginemon-panel; plain hmiState would give the list the whole width and no panel -->
+      <mapHmiState id="17020" parentId="17070" text="Engine details">
+        <components>
+          <!-- two columns: the name and the value; property 6 = LIST_COLUMNWIDTH -->
+          <list id="17045" model="17031" action="17011" selectAction="17014">
+            <properties><property id="6" value="330,560"/></properties></list>
+          <label id="17046" model="17032" text="EngineMon">
+            <properties><property id="2" value="false"/></properties></label>
+        </components>
+      </mapHmiState>
+      <!-- the same list and panel as the start screen (Settings: Start screen = List); Back leaves the app -->
+      <mapHmiState id="17025" text="Engine Monitor">
+        <components>
+          <list id="17047" model="17031" action="17011" selectAction="17014">
+            <properties><property id="6" value="330,560"/></properties></list>
+          <label id="17048" model="17032" text="EngineMon">
+            <properties><property id="2" value="false"/></properties></label>
+        </components>
+      </mapHmiState>
+      <!-- the engine log: actions and a tick per value; the whole width, no panel -->
+      <hmiState id="17080" text="Record a log">
+        <components>
+          <list id="17085" model="17034" action="17015" selectAction="17016">
+            <properties><property id="6" value="700,540"/></properties></list>
+          <label id="17086" model="17035" text="">
+            <properties><property id="2" value="false"/></properties></label>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>

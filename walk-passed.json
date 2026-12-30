@@ -1,0 +1,15 @@
+{
+  "version": "0.5.0",
+  "sha256": "3b67f99c751de99fb2fb020644f15d2a88edb51295c19fe6e2b28195efcd7368",
+  "walked": "2026-12-30",
+  "pressed": [],
+  "skipped": {},
+  "stand_ins": [
+    "the engine unit: tests/fake_dme.py on this computer answers as the DME_BX8 of a B46/B48, with invented numbers"
+  ],
+  "only_car": [
+    "that a real engine unit answers these identifiers, and that the numbers and units are right",
+    "the car's own data on the first screens: the emulator sends only some of it",
+    "sending over the car's own internet"
+  ]
+}

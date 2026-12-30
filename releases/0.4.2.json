@@ -1,0 +1,16 @@
+{
+  "name": "EngineMon",
+  "version": "0.4.2",
+  "sha256": "aec9f01a4a3bd5380d1d3cfab1684bc10047f4280640491b8f8f5de23999486a",
+  "bytes": 128002,
+  "files": 7,
+  "released": "2026-12-25",
+  "notes": [
+    "Follows the accent colour of the theme"
+  ],
+  "requires": [
+    "apps-menu"
+  ],
+  "channel": "prerelease",
+  "commit": "07f246a3628239adc5b734056680eda19830d2e9"
+}

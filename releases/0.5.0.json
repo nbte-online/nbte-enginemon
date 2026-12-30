@@ -1,0 +1,18 @@
+{
+  "name": "EngineMon",
+  "version": "0.5.0",
+  "sha256": "3b67f99c751de99fb2fb020644f15d2a88edb51295c19fe6e2b28195efcd7368",
+  "bytes": 183456,
+  "files": 8,
+  "released": "2026-12-30",
+  "notes": [
+    "Records engine logs: tick the values, or take the ready set General engine logs, and start. Fault codes are written into the log.",
+    "Logs can be sent to your page on nbte.online, with charts.",
+    "Tables for more engines (B38/B46/B48/B58, N20/N55, S55, N63TU, S63TU, N52, N54, N74 and diesels). Reading from a car is not checked yet."
+  ],
+  "requires": [
+    "apps-menu"
+  ],
+  "channel": "prerelease",
+  "commit": "af89a8568e1c6a411e48a992cce490b813de4b55"
+}

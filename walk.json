@@ -1,0 +1,38 @@
+{
+  "stand_ins": [
+    "the engine unit: tests/fake_dme.py on this computer answers as the DME_BX8 of a B46/B48, with invented numbers"
+  ],
+  "only_car": [
+    "that a real engine unit answers these identifiers, and that the numbers and units are right",
+    "the car's own data on the first screens: the emulator sends only some of it",
+    "sending over the car's own internet"
+  ],
+  "walk": [
+    {"guest": "rm -rf /var/opt/enginemon/logs /var/opt/enginemon/log.conf /dev/shmem/enginemon/log.status; echo 160.48.199.253:6811 > /var/opt/hmi/data/ID5/Plugins/EngineMon/gateway-ip.txt",
+     "why": "no logs yet; the engine unit is this computer"},
+    {"host": ["python3", "tests/fake_dme.py", "--port", "6811", "--unit", "bx8"], "why": "the engine unit"},
+    {"open": true},
+    {"keys": "key:ret", "why": "the dashboard opens the list", "expect": {"screen": true}},
+    {"keys": "wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down wheel:down key:ret",
+     "why": "Start screen, the last row", "expect": {"new": "/dev/shmem/EngineMon-app.log", "match": "start screen: list"}},
+    {"keys": "key:ret", "why": "Start screen, back as it was",
+     "expect": {"new": "/dev/shmem/EngineMon-app.log", "match": "start screen: dashboard"}},
+    {"keys": "wheel:up key:ret", "why": "Record a log", "expect": {"screen": true}},
+    {"keys": "wheel:up wheel:up wheel:up wheel:up wheel:up wheel:up wheel:up wheel:up key:ret",
+     "why": "Start recording (the screen remembers the last row)",
+     "expect": {"file": "/dev/shmem/enginemon/log.status", "match": "state=recording[\\s\\S]*rows=[5-9]\\n", "within": 40}},
+    {"keys": "wheel:down key:ret", "why": "Set marker",
+     "expect": {"file": "/dev/shmem/enginemon/log.status", "match": "state=recording[\\s\\S]*marks=1\\n"}},
+    {"keys": "wheel:up key:ret", "why": "Stop recording: every value of the kit was answered",
+     "expect": {"file": "/dev/shmem/enginemon/log.status",
+      "match": "state=stopped[\\s\\S]*marks=1\\nchosen=29\\nrefused=0\\nsilent=0\\nunknown=0\\nfaults=1\\nunit=DME_BX8"}},
+    {"keys": "wheel:down wheel:down key:ret", "why": "Send to nbte.online: the log waits for App Installer",
+     "expect": {"new": "/dev/shmem/EngineMon-app.log", "match": "log: 1 to send"}},
+    {"keys": "wheel:down wheel:down wheel:down key:ret", "why": "a value unticked: the accelerator pedal",
+     "expect": {"file": "/var/opt/enginemon/log.conf", "match": "^(?![\\s\\S]*pedal)[\\s\\S]*rpm"}},
+    {"keys": "wheel:up wheel:up key:ret", "why": "General engine logs ticks the whole kit again",
+     "expect": {"file": "/var/opt/enginemon/log.conf", "match": "pedal"}},
+    {"back": 1},
+    {"guest": "rm -f /var/opt/hmi/data/ID5/Plugins/EngineMon/gateway-ip.txt", "why": "the car's own gateway again"}
+  ]
+}

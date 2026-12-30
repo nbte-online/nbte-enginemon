@@ -1,0 +1,16 @@
+{
+  "name": "EngineMon",
+  "version": "0.4.1",
+  "sha256": "a7174c992bcfe347a339d439ebae69915ddaaf2e307327f93cf87616f0a2bdab",
+  "bytes": 125986,
+  "files": 7,
+  "released": "2026-12-23",
+  "notes": [
+    "Keeps working after the head unit's network restarts"
+  ],
+  "requires": [
+    "apps-menu"
+  ],
+  "channel": "prerelease",
+  "commit": "f4bb7d1e583457bc7ce121856de95331c18b4309"
+}

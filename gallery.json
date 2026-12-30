@@ -1,0 +1,210 @@
+{
+  "sources": [
+    "tests/gallery_host.c",
+    "src/em_dash.c",
+    "src/em_panel.c",
+    "src/em_core.c",
+    "vendor/nbte/c/nbte_draw.c",
+    "vendor/nbte/c/nbte_ttf.c"
+  ],
+  "include": [
+    "src",
+    "vendor/nbte/c"
+  ],
+  "states": [
+    {
+      "name": "Drive, no data",
+      "args": [
+        "1440",
+        "476",
+        "0"
+      ],
+      "input": []
+    },
+    {
+      "name": "Engine, no data",
+      "args": [
+        "1440",
+        "476",
+        "1"
+      ],
+      "input": []
+    },
+    {
+      "name": "Drive, on the road",
+      "args": [
+        "1440",
+        "476",
+        "0"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
+        "driving.speedActual\t{\"speedActual\":87}",
+        "driving.gear\t{\"gear\":11}",
+        "engine.temperature\t{\"temperature\":{\"engine\":91,\"oil\":104}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":542,\"reserve\":0,\"tanklevel\":46}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":-3.5}",
+        "sensors.battery\t{\"battery\":14.2}",
+        "engine.torque\t{\"torque\":212}",
+        "engine.consumption\t{\"consumption\":7.4}"
+      ]
+    },
+    {
+      "name": "Engine, on the road",
+      "args": [
+        "1440",
+        "476",
+        "1"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
+        "driving.speedActual\t{\"speedActual\":87}",
+        "driving.gear\t{\"gear\":11}",
+        "engine.temperature\t{\"temperature\":{\"engine\":91,\"oil\":104}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":542,\"reserve\":0,\"tanklevel\":46}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":-3.5}",
+        "sensors.battery\t{\"battery\":14.2}",
+        "engine.torque\t{\"torque\":212}",
+        "engine.consumption\t{\"consumption\":7.4}"
+      ]
+    },
+    {
+      "name": "Drive, limits: red line, hot, almost empty",
+      "args": [
+        "1440",
+        "476",
+        "0"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":6900}",
+        "driving.speedActual\t{\"speedActual\":248}",
+        "driving.gear\t{\"gear\":8}",
+        "engine.temperature\t{\"temperature\":{\"engine\":121,\"oil\":138}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":12,\"reserve\":0,\"tanklevel\":3}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":41.5}",
+        "sensors.battery\t{\"battery\":11.4}",
+        "engine.torque\t{\"torque\":-48}",
+        "engine.consumption\t{\"consumption\":38.9}"
+      ]
+    },
+    {
+      "name": "Engine, limits: red line, hot, almost empty",
+      "args": [
+        "1440",
+        "476",
+        "1"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":6900}",
+        "driving.speedActual\t{\"speedActual\":248}",
+        "driving.gear\t{\"gear\":8}",
+        "engine.temperature\t{\"temperature\":{\"engine\":121,\"oil\":138}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":12,\"reserve\":0,\"tanklevel\":3}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":41.5}",
+        "sensors.battery\t{\"battery\":11.4}",
+        "engine.torque\t{\"torque\":-48}",
+        "engine.consumption\t{\"consumption\":38.9}"
+      ]
+    },
+    {
+      "name": "Drive, parked in frost",
+      "args": [
+        "1440",
+        "476",
+        "0"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":0}",
+        "driving.speedActual\t{\"speedActual\":0}",
+        "driving.gear\t{\"gear\":3}",
+        "engine.temperature\t{\"temperature\":{\"engine\":-24,\"oil\":-26}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":1240,\"reserve\":0,\"tanklevel\":68}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":-31.5}",
+        "sensors.battery\t{\"battery\":12.6}",
+        "engine.torque\t{\"torque\":0}",
+        "engine.consumption\t{\"consumption\":0}"
+      ]
+    },
+    {
+      "name": "Engine, parked in frost",
+      "args": [
+        "1440",
+        "476",
+        "1"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":0}",
+        "driving.speedActual\t{\"speedActual\":0}",
+        "driving.gear\t{\"gear\":3}",
+        "engine.temperature\t{\"temperature\":{\"engine\":-24,\"oil\":-26}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":1240,\"reserve\":0,\"tanklevel\":68}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":-31.5}",
+        "sensors.battery\t{\"battery\":12.6}",
+        "engine.torque\t{\"torque\":0}",
+        "engine.consumption\t{\"consumption\":0}"
+      ]
+    },
+    {
+      "name": "Drive, only rpm and gear from the car",
+      "args": [
+        "1440",
+        "476",
+        "0"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":820}",
+        "driving.gear\t{\"gear\":3}"
+      ]
+    },
+    {
+      "name": "Engine, only rpm and gear from the car",
+      "args": [
+        "1440",
+        "476",
+        "1"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":820}",
+        "driving.gear\t{\"gear\":3}"
+      ]
+    },
+    {
+      "name": "Drive, on the 8.8-inch screen",
+      "args": [
+        "1280",
+        "423",
+        "0"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
+        "driving.speedActual\t{\"speedActual\":87}",
+        "driving.gear\t{\"gear\":11}",
+        "engine.temperature\t{\"temperature\":{\"engine\":91,\"oil\":104}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":542,\"reserve\":0,\"tanklevel\":46}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":-3.5}",
+        "sensors.battery\t{\"battery\":14.2}",
+        "engine.torque\t{\"torque\":212}",
+        "engine.consumption\t{\"consumption\":7.4}"
+      ]
+    },
+    {
+      "name": "Engine, on the 8.8-inch screen",
+      "args": [
+        "1280",
+        "423",
+        "1"
+      ],
+      "input": [
+        "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
+        "driving.speedActual\t{\"speedActual\":87}",
+        "driving.gear\t{\"gear\":11}",
+        "engine.temperature\t{\"temperature\":{\"engine\":91,\"oil\":104}}",
+        "sensors.fuel\t{\"fuel\":{\"range\":542,\"reserve\":0,\"tanklevel\":46}}",
+        "sensors.temperatureExterior\t{\"temperatureExterior\":-3.5}",
+        "sensors.battery\t{\"battery\":14.2}",
+        "engine.torque\t{\"torque\":212}",
+        "engine.consumption\t{\"consumption\":7.4}"
+      ]
+    }
+  ]
+}
