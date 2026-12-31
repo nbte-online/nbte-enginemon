@@ -1,38 +1,40 @@
 # EngineMon — engine and car values on the iDrive screen ("Engine Monitor")
 
-![Engine Monitor's dashboard in the emulator: the HMI's title bar, the rpm dial, road speed, temperatures and fuel](dashboard.png)
+![Engine Monitor's list in the emulator: Open full screen, Record a log, the values, and the rpm panel](screenshot.png)
 
 Ukrainian: [README.uk.md](README.uk.md)
 
-Engine Monitor opens as a full-screen dashboard. The HMI keeps its own title bar (home, "Engine Monitor", the
-clock); below it the program `enginemon-view` draws two pages: **Drive** (rpm dial with the gear, road speed,
-coolant, oil, fuel and range) and **Engine** (coolant, oil, outside, battery, torque, consumption). Turn the
-controller to change the page, press it for the details screen, Back to leave. A popup or a notification hides the
-dashboard at once and the HMI shows it as usual; when it closes the dashboard comes back.
+Engine Monitor has two looks with the same functions, and it opens in the one you used last.
 
-![The Engine page](dashboard-engine.png)
+**The iDrive list** is the default. On the left, an ordinary iDrive list: *Open full screen*, *Record a log*, then
+engine speed, temperatures, torque, consumption, road speed, gear, battery, outside temperature, fuel and engine
+status, updated twice a second. On the right, the screen's 540×540 panel: an rpm dial with the gear in the middle,
+road speed, coolant and fuel, drawn by the small program `enginemon-panel`.
 
-The details screen is an iDrive map screen. On the left, an ordinary iDrive list: engine speed,
-temperatures, torque, consumption, road speed, gear, battery, outside temperature, fuel and engine status, updated
-twice a second. On the right, the screen's 540×540 panel: an rpm dial with the gear in the middle, road speed,
-coolant and fuel, drawn by the small program `enginemon-panel`.
+**The full screen** opens from the first row of the list. The HMI keeps its own title bar (home, "Engine Monitor", the
+clock); below it the program `enginemon-view` draws four pages, and the controller's wheel turns them: **Drive** (rpm
+dial with the gear, road speed, coolant, oil, fuel and range), **Engine** (coolant, oil, outside, battery, torque,
+consumption), **Record a log** (press to go into it) and **iDrive list** (press to return to the list). Back leaves
+the app. A popup or a notification hides the full screen at once and the HMI shows it as usual; then it comes back.
 
-**Start screen.** The last row of the list, *Start screen*, chooses what Engine Monitor opens with: **Dashboard**
-(the default) or **List**, the same list on its own, in the stock iDrive look. A press switches it; switching to
-Dashboard from the list opens the dashboard at once. The choice is kept in `/var/opt/enginemon/start.conf`, so an
-update keeps it. A package without `enginemon-view` always opens the list.
+![The full screen, page Drive](dashboard.png)
 
-![The list as the start screen, with the Start screen row](start-screen.png)
+![The full screen, page Engine](dashboard-engine.png)
+
+The choice is kept in `/var/opt/enginemon/start.conf`, so an update keeps it. A package without `enginemon-view`
+always opens the list.
 
 ## Record a log
 
-*Record a log* in the details (or in the list) writes values of the engine unit to a file once a second, up to three
+*Record a log*, in the list or on the full screen, writes values of the engine unit to a file once a second, up to three
 hours. Tick the values, press *Start recording*; *Set marker* puts a number into the row of that moment. The row
 *General engine logs* ticks one ready set: engine speed, pedal, gear, battery, the Valvetronic angles, valve lift, motor
 current and duty, its four monitors, VANOS, temperatures and oil pressure. The recorder runs on its own: leaving the
 screen or restarting iDrive does not stop it.
 
-![Recording a log: the controls and the live values](log-screen.png)
+![Recording a log on the full screen: the controls and the live values](log-full.png)
+
+![The same log in the iDrive look](log-screen.png)
 
 - The engine unit's fault codes are read at the start and at the end of every log. Codes only, no descriptions, and
   only the engine unit.
@@ -56,6 +58,9 @@ screen or restarting iDrive does not stop it.
 
 ## Status
 
+- 0.6.0, pre-release, not tried in a car yet: the list is the default, *Open full screen* is its first row, the full
+  screen has *Record a log* and *iDrive list*. Every button of both looks was pressed with the controller in the
+  emulator, against a stand-in engine unit; the numbers in the full-screen pictures are examples.
 - 0.5.0, pre-release on nbte.online, not tried in a car yet: *Record a log*. Checked in the emulator against a stand-in engine unit: start, marker, stop,
   send, the ready set, one value on and off, an iDrive restart while recording, both start screens.
 - 0.4.0, pre-release, emulator only. Checked in the emulator: with no settings file the entry opens the dashboard;
@@ -74,7 +79,7 @@ screen or restarting iDrive does not stop it.
 
 ## Why it does not slow the head unit
 
-- The dashboard is the SDK's app view (`nbte_appview`): a separate process with its own window, not the HMI. The
+- The full screen is the SDK's app view (`nbte_appview`): a separate process with its own window, not the HMI. The
   plugin only writes a one-line file on shown, focus and hidden. The program looks at its files ten times a second
   and draws only when a value or the page changed. In the emulator it used 0.09 s of CPU in its first minute,
   loading the font included.
@@ -101,9 +106,10 @@ enginemon-panel: values file --250 ms, on change--> em_panel_parse --> em_panel_
 enginemon-view:  view (focus 0/1) --> window on/off; values + page --100 ms, on change--> em_dash_draw --> window
 ```
 
-The dashboard state (hmiState 17070) holds one list, Drive and Engine, under the window: the knob stays the HMI's,
-the list's selectAction writes `/dev/shmem/enginemon/page`, its press opens the details (focusEvent 17061). Text
-uses the unit's own UI font, read at run time; without it the SDK's bitmap font.
+The full screen (hmiState 17070) holds one list of its pages under the window: the knob stays the HMI's, the list's
+selectAction writes `/dev/shmem/enginemon/page`. Its log is hmiState 17090, whose list shares one model with the log
+in the iDrive look (17080); the window draws the same rows from `/dev/shmem/enginemon/log.rows`. Text uses the unit's
+own UI font, read at run time; without it the SDK's bitmap font.
 
 | Row | CDS property | Shown as |
 |---|---|---|

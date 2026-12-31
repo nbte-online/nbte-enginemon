@@ -6,27 +6,25 @@
 // a 500 ms timer rebuilds the list once, and only if a value changed. No daemon, no diagnostic requests, read only.
 // Diagnostic reads happen only in the engine log, and only while the owner records one (em_logscreen.hpp).
 //
-// The entry opens the dashboard (NBT-218): an ordinary hmiState whose title bar stays the HMI's, and a program,
-// enginemon-view, that draws everything below it in its own window while the state has the focus (nbte_appview.hpp:
-// /dev/shmem/enginemon/view). A popup or a notification takes the focus and the window hides; leaving the state ends
-// the program. The state's list stays under the window and takes the knob: a turn picks the page
-// (/dev/shmem/enginemon/page), a press opens the details screen (the list and the panel below).
-//
-// The start screen is the owner's choice (NBT-220), kept in /var/opt/enginemon/start.conf so an update keeps it:
-// the dashboard (default) or the list alone (mapHmiState 17025, Back leaves the app). The last row of the list,
-// "Start screen", switches it; from the list alone a switch to Dashboard also opens the dashboard. A package without
-// enginemon-view always opens the list.
+// Two looks with the same functions (NBT-243), and the owner's choice between them is remembered:
+//   the list (the default): the stock iDrive look. Its first row, "Open full screen", goes to the other look;
+//   the full screen (NBT-218): an ordinary hmiState whose title bar stays the HMI's, and a program, enginemon-view,
+//   that draws everything below it in its own window while the state has the focus (nbte_appview.hpp:
+//   /dev/shmem/enginemon/view). A popup or a notification takes the focus and the window hides; leaving the state
+//   ends the program. The state's list stays under the window and takes the knob: a turn picks the page
+//   (/dev/shmem/enginemon/page), a press on "Record a log" goes into it, on "iDrive list" back to the list.
+// The choice is in /var/opt/enginemon/start.conf (start=list, start=dashboard), so an update keeps it. A package
+// without enginemon-view always opens the list.
 //
 // ids shared with EngineMon.xml:
-//   hmiState 17070  the dashboard: list 17075 (raListModel 17033: Drive, Engine; press 17012, row 17013)
-//   focusEvent 17061 shows the details (hmiState 17020) from the dashboard
-//   hmiState 17020  list 17045 (raListModel 17031, two columns: name, value; press action 17011 does nothing),
-//                   version label (raDataModel 17032)
-//   focusEvent 17060 shows hmiState 17070 (the Apps list, and the dev hook: the file /dev/shmem/enginemon/open)
-//   focusEvent 17062 shows hmiState 17025, the list alone (list 17047, same models); selectAction 17014 of both
-//                   value lists gives the focused row
-//   hmiState 17080  the engine log (em_logscreen.hpp), opened by the row "Record a log" of the value lists: list 17085
-//                   (raListModel 17034; press 17015, row 17016), label (17035), focusEvent 17063
+//   hmiState 17025  the list and the panel: list 17047 (raListModel 17031, two columns: name, value; press 17011, row
+//                   17014), version label (raDataModel 17032), focusEvent 17062
+//   hmiState 17070  the full screen: list 17075 (raListModel 17033: the pages; press 17012, row 17013), focusEvent
+//                   17060 (also the dev hook: the file /dev/shmem/enginemon/open opens the remembered look)
+//   hmiState 17080  the engine log (em_logscreen.hpp) in the stock look: list 17085 (raListModel 17034; press 17015,
+//                   row 17016), label (17035), focusEvent 17063
+//   hmiState 17090  the engine log on the full screen: list 17095 (the same model; press 17017, row 17018) under the
+//                   window, focusEvent 17064
 // The first three values of each property go to the log as the car sent them: /dev/shmem/EngineMon-app.log
 //
 // The right-hand panel (the 540x540 map panel of the mapHmiState, layer 0x600) is drawn by a separate program,
@@ -41,13 +39,12 @@
 #include "em_logscreen.hpp"
 #include "em_core.h"
 
-#define EM_APP_VERSION "0.5.0"
+#define EM_APP_VERSION "0.6.0"
 
 namespace {
 using em::rowOf;
 using em::setCell;
 
-const unsigned kStateMain = 17020;
 const unsigned kModelList = 17031;
 const unsigned kModelVersion = 17032;
 const unsigned kActRow = 17011;
@@ -56,7 +53,6 @@ const unsigned kStateDash = 17070;
 const unsigned kModelPages = 17033;
 const unsigned kActPagePress = 17012;
 const unsigned kActPageRow = 17013;
-const unsigned kEventDetails = 17061;
 const unsigned kStateList = 17025;
 const unsigned kEventList = 17062;
 const unsigned kActValueRow = 17014;
@@ -70,23 +66,26 @@ const char* const kPanelFlag = "/dev/shmem/enginemon/panel";
 const char* const kValuesPath = "/dev/shmem/enginemon/values";
 const char* const kPanelPid = "/dev/shmem/enginemon/panel.pid";
 const char* const kPagePath = "/dev/shmem/enginemon/page";
-const char* const kPageNames[] = {"Drive", "Engine"};
+const char* const kPageNames[] = {"Drive", "Engine", "Record a log", "iDrive list"};
+enum { kPageLog = 2, kPageList = 3, kPages = 4 };  // as in em_dash.h
+enum { kRowFull, kRowLog, kFirstValue };         // the list: two rows before the values
 const int kMaxItems = 16;
 const unsigned kRawCap = 160;
 
 char g_raw[kMaxItems][kRawCap];                  // the last CDS text of each item
 unsigned g_seen[kMaxItems];
 char g_shownText[kMaxItems][48];                 // what the list shows now, to skip identical updates
-bool g_dirty, g_subscribed, g_shown;          // g_shown: the details screen
-bool g_dashShown;
-bool g_detailsShown, g_listShown;                // the details (17020) and the list alone (17025)
-bool g_startList;                                // the owner's start screen: true = the list alone
-int g_valueRow = -1;                             // focused row of the value list
-int g_shownStart = -1;                           // what the Start screen row shows now
+bool g_dirty, g_subscribed;
+bool g_listShown, g_dashShown, g_logShown, g_logFullShown;
+bool g_dashFocus, g_logFullFocus;
+bool g_panelOn;
+bool g_startFull;                                // the remembered look: true = the full screen
+unsigned g_toLog;
+int g_valueRow, g_page, g_logRow, g_logFullRow;  // the focused row of each list
+int g_viewTicks, g_viewRetries;                  // the full-screen program: since its last start
 nbte::AppView g_view = {"/dev/shmem/enginemon", "enginemon-view", "EngineMon", "", false};
 nbte::Timer g_tick;
 em::LogScreen g_log;
-bool g_logShown;
 int g_shownLog = -1;                             // what the Record a log row shows now
 
 void storeValue(int item, const bmw::BasicString<unsigned short>& value) {
@@ -106,8 +105,6 @@ bool (* const kStubs[kMaxItems])(void*, const bmw::BasicString<unsigned short>&)
     &onCds<8>, &onCds<9>, &onCds<10>, &onCds<11>, &onCds<12>, &onCds<13>, &onCds<14>, &onCds<15>};
 
 int itemCount() { return EM_ITEM_COUNT < kMaxItems ? EM_ITEM_COUNT : kMaxItems; }
-int rowLog() { return itemCount(); }             // the two rows after the values
-int rowStart() { return itemCount() + 1; }
 
 void subscribe(bmw::PluginApp* app, bool on) {
     if (on == g_subscribed) return;
@@ -144,6 +141,8 @@ void writeValues() {
 }
 
 void panel(bool on) {
+    if (on == g_panelOn) return;
+    g_panelOn = on;
     if (!on) { unlink(kPanelFlag); return; }
     int fd = open(kPanelFlag, O_WRONLY | O_CREAT | O_TRUNC, 0644);
     if (fd >= 0) close(fd);
@@ -161,139 +160,185 @@ void showList(bmw::PluginApp* app, bool force) {
     }
     g_dirty = false;
     const int logging = g_log.recording();
-    if (g_shownStart != (int)g_startList || g_shownLog != logging) changed = true;
+    if (g_shownLog != logging) changed = true;
     if (!changed) return;
     bmw::Map<unsigned, bmw::Variant> cells[2];
     for (int i = 0; i < itemCount(); i++) {
-        setCell(cells[0], (unsigned)i, EM_ITEMS[i].label);
-        setCell(cells[1], (unsigned)i, value[i]);
+        setCell(cells[0], (unsigned)(kFirstValue + i), EM_ITEMS[i].label);
+        setCell(cells[1], (unsigned)(kFirstValue + i), value[i]);
         memcpy(g_shownText[i], value[i], sizeof g_shownText[i]);
     }
-    setCell(cells[0], (unsigned)rowLog(), "Record a log");
-    setCell(cells[1], (unsigned)rowLog(), logging ? "recording" : "");
+    setCell(cells[0], (unsigned)kRowFull, "Open full screen");
+    setCell(cells[1], (unsigned)kRowFull, "");
+    setCell(cells[0], (unsigned)kRowLog, "Record a log");
+    setCell(cells[1], (unsigned)kRowLog, logging ? "recording" : "");
     g_shownLog = logging;
-    setCell(cells[0], (unsigned)rowStart(), "Start screen");
-    setCell(cells[1], (unsigned)rowStart(), g_startList ? "List" : "Dashboard");
-    g_shownStart = (int)g_startList;
     bmw::DataTableBase table(cells, 2);
     app->updateModel(kModelList, table);
 }
 
 void loadStart() {
-    char buf[64];
-    int fd = open(kConfPath, O_RDONLY);
-    int n = fd < 0 ? 0 : (int)read(fd, buf, sizeof buf - 1);
-    if (fd >= 0) close(fd);
-    buf[n > 0 ? n : 0] = 0;
-    g_startList = strstr(buf, "start=list") != 0;
+    char text[64];
+    em::readFile(kConfPath, text, sizeof text);
+    g_startFull = strstr(text, "start=dashboard") != 0;
 }
 
-void saveStart() {
+void fillPages(bmw::PluginApp* app, unsigned rows) {
+    bmw::Map<unsigned, bmw::Variant> cells;
+    for (unsigned i = 0; i < rows; i++) setCell(cells, i, kPageNames[i]);
+    bmw::DataTableBase table(&cells, 1);
+    app->updateModel(kModelPages, table);
+}
+
+// Goes to one of the two looks and remembers it.
+void choose(bool full) {
+    if (full && !g_view.find()) { nbte::log("enginemon-view is not in the package"); return; }
+    g_startFull = full;
     mkdir(kConfDir, 0755);
-    const char* line = g_startList ? "start=list\n" : "start=dashboard\n";
-    int fd = open(kConfPath, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) { nbte::log("start screen: cannot write %s", kConfPath); return; }
-    write(fd, line, strlen(line));
-    close(fd);
+    if (!em::writeFile(kConfPath, full ? "start=dashboard\n" : "start=list\n"))
+        nbte::log("start screen: cannot write %s", kConfPath);
+    nbte::log("start screen: %s", full ? "dashboard" : "list");
+    // The HMI keeps the focused row of a list. Cut to its first row, the page list opens on "Drive" the next time and
+    // not on "iDrive list", where this press was.
+    fillPages(nbte::app(), full ? kPages : 1);
+    g_page = 0;
+    nbte::app()->triggerEvent(full ? kEventOpen : kEventList);
 }
 
-// The owner's start screen; the list when the package has no dashboard program.
+// The remembered look; the list when the package has no full-screen program.
 void openStart() {
+    loadStart();
     bmw::PluginApp* app = nbte::app();
     if (!app) return;
-    const bool list = g_startList || !g_view.find();
-    nbte::log("open: %s", list ? "list" : "dashboard");
-    app->triggerEvent(list ? kEventList : kEventOpen);
+    const bool full = g_startFull && g_view.find();
+    nbte::log("open: %s", full ? "dashboard" : "list");
+    app->triggerEvent(full ? kEventOpen : kEventList);
+}
+
+// Where the knob is, for enginemon-view.
+void writeWhere() {
+    static char last[48];
+    char line[48], row[16] = "";
+    if (g_logFullShown) snprintf(row, sizeof row, " row %d", g_logFullRow);
+    snprintf(line, sizeof line, "page %d%s rec %d\n", g_logFullShown ? kPageLog : g_page, row, (int)g_log.recording());
+    if (!strcmp(line, last) && access(kPagePath, F_OK) == 0) return;
+    memcpy(last, line, sizeof last);
+    em::writeFile(kPagePath, line);
+}
+
+bool valuesShown() { return g_listShown || g_dashShown; }
+bool logRowsShown() { return g_logShown || g_logFullShown || (g_dashShown && g_page == kPageLog); }
+
+// A popup takes the focus and hides the window. On the way into our own log the window stays, or the page list under
+// it would show for a moment; g_toLog is the ticks left for that.
+void focusChanged() {
+    const bool on = g_dashFocus || g_logFullFocus;
+    if (g_logFullFocus) g_toLog = 0;
+    if (on || !g_toLog) g_view.focus(on);
+}
+
+// The program may have seen its run file gone between two of our screens and ended: it is started again.
+void keepView() {
+    if (!g_view.isShown || ++g_viewTicks < 4 || g_viewRetries > 2) return;
+    g_viewTicks = 0;
+    if (g_view.pid()) return;
+    g_viewRetries++;
+    g_view.start();
+}
+
+void tick();
+void setTick() {
+    g_tick.start(nbte::app(), valuesShown() || g_logFullShown ? kTickMs : g_logShown ? kLogMs : kIdleMs, &tick);
 }
 
 void tick() {
     bmw::PluginApp* app = nbte::app();
     if (nbte::requested(kOpenPath)) openStart();
-    if ((g_shown || g_dashShown) && g_dirty) {
+    if (valuesShown() && g_dirty) {
         writeValues();
-        if (g_shown) showList(app, false);
-        else g_dirty = false;
+        g_dirty = false;
+        if (g_listShown) showList(app, false);
     }
-    if (g_shown && !g_logShown && g_shownLog != (int)g_log.recording()) showList(app, false);
-    if (g_logShown) g_log.show(app, false);
-    g_tick.start(app, g_shown || g_dashShown ? kTickMs : g_logShown ? kLogMs : kIdleMs, &tick);
+    if (g_listShown && g_shownLog != (int)g_log.recording()) showList(app, false);
+    if (logRowsShown()) g_log.show(app, false);
+    if (g_view.isShown) { writeWhere(); keepView(); }
+    if (g_toLog && !--g_toLog) focusChanged();
+    setTick();
 }
 
-// Subscribed while either screen is shown: going from the dashboard to the details keeps the values.
+// Every shown or hidden call ends here. The HMI may keep a screen shown under the one it opened, so what runs
+// depends on all of them. Subscribed while values are shown: the first CDS call then carries the current value.
 void screensChanged() {
-    bmw::PluginApp* app = nbte::app();
-    const bool any = g_shown || g_dashShown;
-    subscribe(app, any);                         // the first CDS call after subscribing carries the current value
-    g_tick.start(app, any ? kTickMs : g_logShown ? kLogMs : kIdleMs, &tick);
+    panel(g_listShown && !g_dashShown && !g_logShown && !g_logFullShown);
+    const bool full = g_dashShown || g_logFullShown;
+    if (full) writeWhere();
+    if (full != g_view.isShown) {
+        if (full) writeValues();
+        g_viewTicks = g_viewRetries = 0;
+        g_view.shown(full);
+    }
+    subscribe(nbte::app(), valuesShown());
+    setTick();
 }
 
+void onListShown(bool shown) {
+    g_listShown = shown;
+    if (shown) showList(nbte::app(), true);
+    screensChanged();
+}
+void onDashShown(bool shown) {
+    g_dashShown = shown;
+    if (shown) fillPages(nbte::app(), kPages);
+    screensChanged();
+}
 void onLogShown(bool shown) {
     g_logShown = shown;
-    if (g_shown) panel(!shown);                  // the value list stays open under the log screen, its panel must not
     if (shown) g_log.show(nbte::app(), true);
     screensChanged();
 }
-bool onLogRow(const bmw::Parcel& p) { g_log.row(rowOf(p)); return true; }
-bool onLogPress(const bmw::Parcel&) { g_log.press(nbte::app()); return true; }
-
-// The details and the list alone share the list model and the panel: on while either is shown.
-void valueScreensChanged() {
-    const bool any = g_detailsShown || g_listShown;
-    if (any && !g_shown) showList(nbte::app(), true);
-    if (any != g_shown) panel(any && !g_logShown);
-    g_shown = any;
+void onLogFullShown(bool shown) {
+    g_logFullShown = shown;
+    if (shown) g_log.show(nbte::app(), true);
     screensChanged();
 }
-void onShown(bool shown) { g_detailsShown = shown; valueScreensChanged(); }
-void onListShown(bool shown) { g_listShown = shown; valueScreensChanged(); }
+void onDashFocus(bool on) { g_dashFocus = on; focusChanged(); }
+void onLogFullFocus(bool on) { g_logFullFocus = on; focusChanged(); }
 
-void writePage(int page) {
-    char line[16];
-    int n = snprintf(line, sizeof line, "page %d\n", page);
-    int fd = open(kPagePath, O_WRONLY | O_CREAT | O_TRUNC, 0644);
-    if (fd < 0) return;
-    write(fd, line, (size_t)n);
-    close(fd);
+void setRow(int& row, const bmw::Parcel& p) {
+    const int now = rowOf(p);
+    if (now >= 0) row = now;
 }
-
-void fillPages(bmw::PluginApp* app) {
-    bmw::Map<unsigned, bmw::Variant> cells;
-    for (unsigned i = 0; i < sizeof kPageNames / sizeof kPageNames[0]; i++) setCell(cells, i, kPageNames[i]);
-    bmw::DataTableBase table(&cells, 1);
-    app->updateModel(kModelPages, table);
-}
-
-void onDashShown(bool shown) {
-    g_dashShown = shown;
-    if (shown) { writePage(0); writeValues(); }   // the list opens on row 0
-    g_view.shown(shown);
-    screensChanged();
-}
-void onDashFocus(bool on) { g_view.focus(on); }
-
+bool onValueRow(const bmw::Parcel& p) { setRow(g_valueRow, p); return true; }
+bool onLogRow(const bmw::Parcel& p) { setRow(g_logRow, p); return true; }
+bool onLogFullRow(const bmw::Parcel& p) { setRow(g_logFullRow, p); writeWhere(); return true; }
 bool onPageRow(const bmw::Parcel& p) {
-    const int row = rowOf(p);
-    if (row >= 0) writePage(row);
+    setRow(g_page, p);
+    if (g_page == kPageLog) g_log.show(nbte::app(), false);
+    writeWhere();
     return true;
 }
-bool onValueRow(const bmw::Parcel& p) { g_valueRow = rowOf(p); return true; }
-bool onPagePress(const bmw::Parcel&) { nbte::app()->triggerEvent(kEventDetails); return true; }
 
-// A press on the Start screen row switches it; from the list alone, Dashboard opens the dashboard at once.
+bool onLogPress(const bmw::Parcel&) { g_log.press(nbte::app(), g_logRow); return true; }
+bool onLogFullPress(const bmw::Parcel&) {
+    g_log.press(nbte::app(), g_logFullRow);
+    writeWhere();
+    return true;
+}
 bool onRow(const bmw::Parcel&) {
-    if (g_valueRow == rowLog()) nbte::app()->triggerEvent(em::kEventLog);
-    if (g_valueRow != rowStart()) return true;
-    g_startList = !g_startList;
-    saveStart();
-    nbte::log("start screen: %s", g_startList ? "list" : "dashboard");
-    showList(nbte::app(), true);
-    if (g_listShown && !g_startList && g_view.find()) nbte::app()->triggerEvent(kEventOpen);
+    if (g_valueRow == kRowFull) choose(true);
+    else if (g_valueRow == kRowLog) nbte::app()->triggerEvent(em::kEventLog);
+    return true;
+}
+bool onPagePress(const bmw::Parcel&) {
+    if (g_page == kPageLog) {
+        g_toLog = 4;
+        nbte::app()->triggerEvent(em::kEventLogFull);
+    } else if (g_page == kPageList) choose(false);
     return true;
 }
 
 bool start(bmw::PluginApp* app) {
     mkdir("/dev/shmem/enginemon", 0777);
-    nbte::onScreen(app, kStateMain, bmw::kHandlerShown, &onShown);
     nbte::onAction(app, kActRow, &onRow);
     nbte::onAction(app, kActValueRow, &onValueRow);
     nbte::onScreen(app, kStateList, bmw::kHandlerShown, &onListShown);
@@ -305,8 +350,12 @@ bool start(bmw::PluginApp* app) {
     nbte::onScreen(app, em::kStateLog, bmw::kHandlerShown, &onLogShown);
     nbte::onAction(app, em::kActLogRow, &onLogRow);
     nbte::onAction(app, em::kActLogPress, &onLogPress);
+    nbte::onScreen(app, em::kStateLogFull, bmw::kHandlerShown, &onLogFullShown);
+    nbte::onScreen(app, em::kStateLogFull, bmw::kHandlerFocus, &onLogFullFocus);
+    nbte::onAction(app, em::kActLogFullRow, &onLogFullRow);
+    nbte::onAction(app, em::kActLogFullPress, &onLogFullPress);
     g_log.init(app);
-    fillPages(app);
+    fillPages(app, kPages);
     app->updateModel(kModelVersion, "EngineMon " EM_APP_VERSION);
     showList(app, true);
     g_tick.start(app, kIdleMs, &tick);
@@ -323,6 +372,6 @@ void finalize(bmw::PluginApp* app) {
 
 } // namespace
 
-// The Apps list opens the owner's start screen (in place of NBTE_OPEN_SCREEN, which has one fixed event).
+// The Apps list opens the remembered look (in place of NBTE_OPEN_SCREEN, which has one fixed event).
 extern "C" __attribute__((visibility("default"))) void nbte_open_screen() { openStart(); }
 NBTE_PLUGIN("EngineMon", &start, &finalize)

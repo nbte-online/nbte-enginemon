@@ -17,7 +17,8 @@
       "args": [
         "1440",
         "476",
-        "0"
+        "0",
+        "-1"
       ],
       "input": []
     },
@@ -26,7 +27,8 @@
       "args": [
         "1440",
         "476",
-        "1"
+        "1",
+        "-1"
       ],
       "input": []
     },
@@ -35,7 +37,8 @@
       "args": [
         "1440",
         "476",
-        "0"
+        "0",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
@@ -54,7 +57,8 @@
       "args": [
         "1440",
         "476",
-        "1"
+        "1",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
@@ -73,7 +77,8 @@
       "args": [
         "1440",
         "476",
-        "0"
+        "0",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":6900}",
@@ -92,7 +97,8 @@
       "args": [
         "1440",
         "476",
-        "1"
+        "1",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":6900}",
@@ -111,7 +117,8 @@
       "args": [
         "1440",
         "476",
-        "0"
+        "0",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":0}",
@@ -130,7 +137,8 @@
       "args": [
         "1440",
         "476",
-        "1"
+        "1",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":0}",
@@ -149,7 +157,8 @@
       "args": [
         "1440",
         "476",
-        "0"
+        "0",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":820}",
@@ -161,7 +170,8 @@
       "args": [
         "1440",
         "476",
-        "1"
+        "1",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":820}",
@@ -173,7 +183,8 @@
       "args": [
         "1280",
         "423",
-        "0"
+        "0",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
@@ -192,7 +203,8 @@
       "args": [
         "1280",
         "423",
-        "1"
+        "1",
+        "-1"
       ],
       "input": [
         "engine.RPMSpeed\t{\"RPMSpeed\":3150}",
@@ -204,6 +216,151 @@
         "sensors.battery\t{\"battery\":14.2}",
         "engine.torque\t{\"torque\":212}",
         "engine.consumption\t{\"consumption\":7.4}"
+      ]
+    },
+    {
+      "name": "Record a log, the page",
+      "args": [
+        "1440",
+        "476",
+        "2",
+        "-1"
+      ],
+      "input": [
+        "",
+        "Start recording\t",
+        "Set marker\twhile recording",
+        "Send to nbte.online\t1 to send",
+        "General engine logs\tselected",
+        "[x] Engine speed\t",
+        "[x] Accelerator pedal\t",
+        "[x] Current gear\t",
+        "[x] Battery voltage\t",
+        "[x] Eccentric angle, target\t",
+        "[x] Eccentric angle\t",
+        "[x] Valvetronic motor rotor angle\t",
+        "[x] Intake valve lift, target\t",
+        "[x] Intake valve lift\t",
+        "[x] Valvetronic motor current\t",
+        "[  ] Pressure before the throttle\t"
+      ]
+    },
+    {
+      "name": "Record a log, start focused",
+      "args": [
+        "1440",
+        "476",
+        "2",
+        "0"
+      ],
+      "input": [
+        "",
+        "Start recording\t",
+        "Set marker\twhile recording",
+        "Send to nbte.online\t1 to send",
+        "General engine logs\tselected",
+        "[x] Engine speed\t",
+        "[x] Accelerator pedal\t",
+        "[x] Current gear\t",
+        "[x] Battery voltage\t",
+        "[x] Eccentric angle, target\t",
+        "[x] Eccentric angle\t",
+        "[x] Valvetronic motor rotor angle\t",
+        "[x] Intake valve lift, target\t",
+        "[x] Intake valve lift\t",
+        "[x] Valvetronic motor current\t",
+        "[  ] Pressure before the throttle\t"
+      ]
+    },
+    {
+      "name": "Record a log, recording, a value focused",
+      "args": [
+        "1440",
+        "476",
+        "2",
+        "9"
+      ],
+      "input": [
+        "DME_BX8, fault codes: 1",
+        "Stop recording\t0:01:12, 72 rows",
+        "Set marker\t1",
+        "Send to nbte.online\tno logs yet",
+        "General engine logs\tselected",
+        "[x] Engine speed\t3150 rpm",
+        "[x] Accelerator pedal\t18.4 %",
+        "[x] Current gear\t7",
+        "[x] Battery voltage\t14.21 V",
+        "[x] Eccentric angle, target\t61.0 deg",
+        "[x] Eccentric angle\t60.8 deg",
+        "[x] Valvetronic motor rotor angle\t212 deg",
+        "[x] Intake valve lift, target\t3.120 mm",
+        "[x] Intake valve lift\t3.104 mm",
+        "[x] Valvetronic motor current\t1.18 A",
+        "[  ] Pressure before the throttle\t"
+      ]
+    },
+    {
+      "name": "Record a log, the last value",
+      "args": [
+        "1440",
+        "476",
+        "2",
+        "14"
+      ],
+      "input": [
+        "DME_BX8, fault codes: 1",
+        "Stop recording\t0:01:12, 72 rows",
+        "Set marker\t1",
+        "Send to nbte.online\tno logs yet",
+        "General engine logs\tselected",
+        "[x] Engine speed\t3150 rpm",
+        "[x] Accelerator pedal\t18.4 %",
+        "[x] Current gear\t7",
+        "[x] Battery voltage\t14.21 V",
+        "[x] Eccentric angle, target\t61.0 deg",
+        "[x] Eccentric angle\t60.8 deg",
+        "[x] Valvetronic motor rotor angle\t212 deg",
+        "[x] Intake valve lift, target\t3.120 mm",
+        "[x] Intake valve lift\t3.104 mm",
+        "[x] Valvetronic motor current\t1.18 A",
+        "[  ] Pressure before the throttle\t"
+      ]
+    },
+    {
+      "name": "iDrive list",
+      "args": [
+        "1440",
+        "476",
+        "3",
+        "-1"
+      ],
+      "input": []
+    },
+    {
+      "name": "Record a log, 1280 wide",
+      "args": [
+        "1280",
+        "416",
+        "2",
+        "5"
+      ],
+      "input": [
+        "DME_BX8, fault codes: 1",
+        "Stop recording\t0:01:12, 72 rows",
+        "Set marker\t1",
+        "Send to nbte.online\tno logs yet",
+        "General engine logs\tselected",
+        "[x] Engine speed\t3150 rpm",
+        "[x] Accelerator pedal\t18.4 %",
+        "[x] Current gear\t7",
+        "[x] Battery voltage\t14.21 V",
+        "[x] Eccentric angle, target\t61.0 deg",
+        "[x] Eccentric angle\t60.8 deg",
+        "[x] Valvetronic motor rotor angle\t212 deg",
+        "[x] Intake valve lift, target\t3.120 mm",
+        "[x] Intake valve lift\t3.104 mm",
+        "[x] Valvetronic motor current\t1.18 A",
+        "[  ] Pressure before the throttle\t"
       ]
     }
   ]

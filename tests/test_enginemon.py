@@ -57,7 +57,7 @@ class CoreTest(unittest.TestCase):
             sources += [os.path.join(APP, "vendor", "nbte", "c", name) for name in ("nbte_draw.c", "nbte_ttf.c")]
             subprocess.run(["cc", *CFLAGS, *sources, "-o", binary], check=True)
             out = subprocess.run([binary, tmp], check=True, capture_output=True, text=True).stdout
-            for name in ("dash-drive.png", "dash-engine.png"):
+            for name in ("dash-drive.png", "dash-engine.png", "dash-log.png", "dash-list.png"):
                 with open(os.path.join(tmp, name), "rb") as f:
                     self.assertEqual(f.read(8), b"\x89PNG\r\n\x1a\n")
         self.assertIn("em_dash ok", out)
@@ -94,29 +94,32 @@ class XmlTest(unittest.TestCase):
 
     def test_main_is_map_screen(self):
         root = ET.parse(os.path.join(APP, "res", "EngineMon.xml")).getroot()
-        state = [e for e in root.iter() if e.get("id") == "17020"]
+        state = [e for e in root.iter() if e.get("id") == "17025"]
         self.assertEqual([e.tag for e in state], ["mapHmiState"])      # the right-hand panel exists only there
 
-    def test_entry_opens_dashboard(self):
+    def test_entry_opens_list(self):
         root = ET.parse(os.path.join(APP, "res", "EngineMon.xml")).getroot()
         actions = {e.get("id"): e.get("target") for e in root.iter("hmiAction")}
         entry = next(root.iter("entryButton")).get("action")
-        self.assertEqual(actions[entry], "17070")
-        dash = [e for e in root.iter("hmiState") if e.get("id") == "17070"]
-        self.assertEqual(len(list(dash[0].iter("list"))), 1)             # the knob's list under the window
+        self.assertEqual(actions[entry], "17025")
+        for state_id in ("17070", "17090"):                              # the knob's list under the window
+            state = [e for e in root.iter("hmiState") if e.get("id") == state_id]
+            self.assertEqual(len(list(state[0].iter("list"))), 1)
 
     def test_start_screen_choice(self):
-        """Both value lists report their row; the list alone opens from its event; the choice lives in /var/opt."""
+        """The list comes first and its first row opens the full screen; the choice lives in /var/opt."""
         root = ET.parse(os.path.join(APP, "res", "EngineMon.xml")).getroot()
         events = {e.get("id"): e.get("target") for e in root.iter("focusEvent")}
         self.assertEqual(events["17062"], "17025")
         lists = {e.get("id"): e for e in root.iter("list")}
-        for list_id in ("17045", "17047"):
-            self.assertEqual(lists[list_id].get("selectAction"), "17014")
-            self.assertEqual(lists[list_id].get("model"), "17031")
+        self.assertEqual((events["17060"], events["17064"]), ("17070", "17090"))
+        self.assertEqual(lists["17047"].get("selectAction"), "17014")
+        self.assertEqual(lists["17047"].get("model"), "17031")
+        self.assertEqual(lists["17085"].get("model"), lists["17095"].get("model"))      # one log table, two looks
         with open(os.path.join(APP, "src", "enginemon_app.cpp"), encoding="utf-8") as f:
             source = f.read()
         self.assertIn('"/var/opt/enginemon/start.conf"', source)
+        self.assertTrue("enum { kRowFull, kRowLog, kFirstValue };" in source)      # the first row
         self.assertIn("void nbte_open_screen() { openStart(); }", source)
 
 

@@ -1,6 +1,8 @@
-// em_logscreen.hpp - the "Record a log" screen (hmiState 17080): start and stop, a marker, sending, the kit "General
-// engine logs" and a tick on every value. The recording itself is a separate program, enginemon-log (log_main.c):
-// it goes on when this screen is left. The two talk through /dev/shmem/enginemon/log.* (see log_main.c).
+// em_logscreen.hpp - the "Record a log" screen: start and stop, a marker, sending, the kit "General engine logs" and a
+// tick on every value. It has two looks with the same rows and presses: the stock list (hmiState 17080) and the full
+// screen (17090), which enginemon-view draws from /dev/shmem/enginemon/log.rows. The recording itself is a separate
+// program, enginemon-log (log_main.c): it goes on when this screen is left. The two talk through
+// /dev/shmem/enginemon/log.* (see log_main.c).
 //
 // Send only moves the finished files to logs/send: App Installer takes them from there to the owner's account.
 #pragma once
@@ -18,12 +20,17 @@ const unsigned kModelLogInfo = 17035;
 const unsigned kActLogPress = 17015;
 const unsigned kActLogRow = 17016;
 const unsigned kEventLog = 17063;
+const unsigned kStateLogFull = 17090;
+const unsigned kActLogFullPress = 17017;
+const unsigned kActLogFullRow = 17018;
+const unsigned kEventLogFull = 17064;
 
 const char* const kLogConf = "/var/opt/enginemon/log.conf";
 const char* const kLogRun = "/dev/shmem/enginemon/log.run";
 const char* const kLogMark = "/dev/shmem/enginemon/log.mark";
 const char* const kLogStatus = "/dev/shmem/enginemon/log.status";
 const char* const kLogValues = "/dev/shmem/enginemon/log.values";
+const char* const kLogRows = "/dev/shmem/enginemon/log.rows";
 const char* const kLogPid = "/dev/shmem/enginemon/log.pid";
 
 enum { kRowStart, kRowMark, kRowSend, kRowKit, kFirstParam };
@@ -37,17 +44,16 @@ public:
         chosen_[0] = 1;                          // engine speed ties the log to the engine: always recorded
         show(app, true);
     }
-    void row(int row) { row_ = row; }
     bool recording() const { return access(kLogRun, F_OK) == 0 && runningPid(kLogPid); }
 
-    void press(bmw::PluginApp* app) {
+    void press(bmw::PluginApp* app, int row) {
         const bool on = recording();
-        if (row_ == kRowStart) on ? (void)unlink(kLogRun) : begin();
-        else if (row_ == kRowMark && on) mark();
-        else if (row_ == kRowSend) nbte::log("log: %d to send", emf_send(EMF_DIR, on ? field("file") : ""));
-        else if (row_ == kRowKit && !on) { eml_choose_kit(chosen_); save(); }
-        else if (row_ > kFirstParam && row_ < kFirstParam + EML_COUNT && !on) {
-            chosen_[row_ - kFirstParam] ^= 1;
+        if (row == kRowStart) on ? (void)unlink(kLogRun) : begin();
+        else if (row == kRowMark && on) mark();
+        else if (row == kRowSend) nbte::log("log: %d to send", emf_send(EMF_DIR, on ? field("file") : ""));
+        else if (row == kRowKit && !on) { eml_choose_kit(chosen_); save(); }
+        else if (row > kFirstParam && row < kFirstParam + EML_COUNT && !on) {
+            chosen_[row - kFirstParam] ^= 1;
             save();
         }
         show(app, true);
@@ -100,9 +106,18 @@ public:
             if (missing) snprintf(info + n, sizeof info - n, ", missing: %d", missing);
         }
         app->updateModel(kModelLogInfo, info);
+        writeRows(now, rows, info);
     }
 
 private:
+    // For enginemon-view: the status line, then "name<TAB>value" lines, one write() like the values file.
+    static void writeRows(char (*now)[2][64], int rows, const char* info) {
+        static char text[(kFirstParam + EML_MAX) * 128 + 100];
+        int len = snprintf(text, sizeof text, "%s\n", info);
+        for (int i = 0; i < rows; i++)
+            len += snprintf(text + len, sizeof text - (size_t)len, "%s\t%s\n", now[i][0], now[i][1]);
+        writeFile(kLogRows, text);
+    }
     static void set(char (*row)[64], const char* name, const char* value) {
         snprintf(row[0], 64, "%s", name);
         snprintf(row[1], 64, "%s", value);
@@ -162,7 +177,6 @@ private:
         return out;
     }
 
-    int row_ = 0;
     uint8_t chosen_[EML_MAX] = {};
     char status_[600] = "", values_[2048] = "";
     char shown_[kFirstParam + EML_MAX][2][64] = {};
